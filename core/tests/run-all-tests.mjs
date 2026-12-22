@@ -445,6 +445,18 @@ async function testRepoCliAndTrailer() {
   const { inspectLocalRepository, encodePayloadBase64Url } = await import("../repo-ingest.mjs");
   const payload = inspectLocalRepository(REPO_ROOT);
   assert.equal(payload.fullName, "doorlessai/explainer-video");
+
+  const renamedRepo = fs.mkdtempSync(path.join(os.tmpdir(), "explainer-renamed-"));
+  try {
+    execFileSync("git", ["init", "-q", renamedRepo]);
+    execFileSync("git", ["-C", renamedRepo, "remote", "add", "origin", "https://github.com/acme/widgets-monorepo.git"]);
+    fs.writeFileSync(path.join(renamedRepo, "package.json"), JSON.stringify({ name: "@acme/root", private: true }));
+    const renamed = inspectLocalRepository(renamedRepo);
+    assert.equal(renamed.name, "root");
+    assert.equal(renamed.cloneCmd, "git clone https://github.com/acme/widgets-monorepo");
+  } finally {
+    fs.rmSync(renamedRepo, { recursive: true, force: true });
+  }
   const encoded = encodePayloadBase64Url({
     ...payload,
     fullName: "vercel/ai",

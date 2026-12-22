@@ -76,6 +76,7 @@ export function inspectLocalRepository(dirPath) {
   const abs = path.resolve(dirPath);
   let owner = "open-source";
   let name = path.basename(abs);
+  let repoName = "";
   let tagline = "";
   let language = "TypeScript";
   let license = "MIT";
@@ -89,6 +90,7 @@ export function inspectLocalRepository(dirPath) {
     if (parsed) {
       owner = parsed.owner;
       name = parsed.name;
+      repoName = parsed.name;
     }
   } catch {}
 
@@ -103,6 +105,7 @@ export function inspectLocalRepository(dirPath) {
         if (parsedRepo) {
           owner = parsedRepo.owner;
           name = parsedRepo.name;
+          repoName = parsedRepo.name;
         }
       }
       if (pkgJson.description) tagline = cleanText(pkgJson.description, 64);
@@ -127,7 +130,8 @@ export function inspectLocalRepository(dirPath) {
   }
 
   if (!tagline) tagline = `Production ${language} toolkit engineered for developers.`;
-  const fullName = `${owner}/${name}`;
+  // package.json may use a different name than the GitHub repository
+  const fullName = `${owner}/${repoName || name}`;
   const installCmd = inferInstallCommand({ fullName, name, language, pkgJson });
 
   return buildStructuredPayload({
