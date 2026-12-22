@@ -442,9 +442,18 @@ async function testRepoCliAndTrailer() {
   const renderHelp = execFileSync(process.execPath, [path.join(REPO_ROOT, "core/render/render-video.mjs"), "--help"], { encoding: "utf-8" });
   assert.ok(renderHelp.includes("Usage: node core/render/render-video.mjs"), "render-video.mjs CLI entrypoint must execute");
 
-  const { inspectLocalRepository, encodePayloadBase64Url } = await import("../repo-ingest.mjs");
+  const { inspectLocalRepository, encodePayloadBase64Url, fetchWebsiteMetadata } = await import("../repo-ingest.mjs");
   const payload = inspectLocalRepository(REPO_ROOT);
   assert.equal(payload.fullName, "doorlessai/explainer-video");
+
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(`<meta name="description" content="The world's fastest build tool">`);
+    const site = await fetchWebsiteMetadata("https://example.com/");
+    assert.equal(site.tagline, "The world's fastest build tool");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
   const encoded = encodePayloadBase64Url({
     ...payload,
     fullName: "vercel/ai",

@@ -230,6 +230,13 @@ export async function fetchGitHubRepository(slugInfo) {
   });
 }
 
+function extractMetaContent(html, attr, value) {
+  // Match the closing quote to the opening one so apostrophes inside the text are kept
+  const re = new RegExp(`<meta[^>]+${attr}=["']${value}["'][^>]+content=(?:"([^"]+)"|'([^']+)')`, "i");
+  const m = html.match(re);
+  return m ? m[1] || m[2] : "";
+}
+
 export async function fetchWebsiteMetadata(urlStr) {
   const u = new URL(urlStr);
   const host = u.hostname.replace(/^www\./, "");
@@ -243,8 +250,8 @@ export async function fetchWebsiteMetadata(urlStr) {
     if (res.ok) {
       const html = await res.text();
       const desc =
-        (html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i) || [])[1] ||
-        (html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i) || [])[1] ||
+        extractMetaContent(html, "property", "og:description") ||
+        extractMetaContent(html, "name", "description") ||
         (html.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1] ||
         tagline;
       tagline = cleanText(desc, 64);
